@@ -1,0 +1,59 @@
+export interface GroupData {
+  id: string;
+  title: string;
+  x: number;
+  y: number;
+  rows: number;
+  colWidths: number[];
+  color: string;
+}
+
+export interface CardData {
+  id: string;
+  title: string;
+  color: string;
+  groupId: string | null;
+  row: number | null;
+  col: number | null;
+  x: number | null;
+  y: number | null;
+}
+
+export interface WorkflowData {
+  version: 2;
+  groups: GroupData[];
+  cards: CardData[];
+}
+
+export interface AppState {
+  groups: GroupData[];
+  cards: CardData[];
+  globalCardSize: { width: number; height: number };
+}
+
+const state: AppState = {
+  groups: [],
+  cards: [],
+  globalCardSize: { width: 80, height: 40 },
+};
+
+type Listener = () => void;
+const listeners = new Set<Listener>();
+function notify() { listeners.forEach(fn => fn()); }
+
+export function getState() { return state; }
+export function subscribe(fn: Listener) { listeners.add(fn); return () => listeners.delete(fn); }
+
+let gid = 0;
+export function nextGroupId() { return `group-${++gid}`; }
+export function addGroup(g: GroupData) { state.groups.push(g); notify(); }
+export function removeGroup(id: string) { const i = state.groups.findIndex(g => g.id === id); if (i !== -1) state.groups.splice(i, 1); notify(); }
+export function getGroup(id: string) { return state.groups.find(g => g.id === id); }
+export function updateGroup(id: string, p: Partial<GroupData>) { const g = getGroup(id); if (g) Object.assign(g, p); notify(); }
+
+let cid = 0;
+export function nextCardId() { return `card-${++cid}`; }
+export function addCard(c: CardData) { state.cards.push(c); notify(); }
+export function removeCard(id: string) { const i = state.cards.findIndex(c => c.id === id); if (i !== -1) state.cards.splice(i, 1); notify(); }
+export function getCard(id: string) { return state.cards.find(c => c.id === id); }
+export function updateCard(id: string, p: Partial<CardData>) { const c = getCard(id); if (c) Object.assign(c, p); notify(); }

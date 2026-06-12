@@ -33,7 +33,7 @@ export function exportMarkdown() {
   let md = '# Workflow Export\n\n';
   s.groups.forEach(g => {
     md += `## ${sanitizeMd(g.title)}\n\n`;
-    const cols = g.colWidths.length;
+    const cols = g.colMults.length;
     md += '| ' + Array(cols).fill('   ').join(' | ') + ' |\n';
     md += '| ' + Array(cols).fill('---').join(' | ') + ' |\n';
     for (let r = 1; r <= g.rows; r++) {

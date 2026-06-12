@@ -61,6 +61,7 @@
 /* Card */
 .rf-card {
   display: inline-flex; align-items: center; justify-content: center;
+  vertical-align: top;
   border: 2px solid #3182ce; border-radius: 4px;
   margin: 2px; cursor: grab; font-size: 0.7rem; overflow: hidden; user-select: none;
 }
@@ -71,13 +72,34 @@
 }
 .rf-card-buffer { cursor: move; }
 
-/* Group resize handle */
-.rf-group-resize {
-  position: absolute; right: 0; bottom: 0; width: 14px; height: 14px;
-  cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, #94a3b8 50%);
-  border-radius: 0 0 6px 0; opacity: 0; transition: opacity 0.15s;
+/* Column multiplier controls — float below group */
+.rf-col-mults {
+  position: absolute; bottom: -24px; left: 6px;
+  display: flex; justify-content: flex-start; gap: 0;
+  opacity: 0; transition: opacity 0.15s;
 }
-.rf-group:hover .rf-group-resize { opacity: 1; }
+.rf-group:hover .rf-col-mults { opacity: 1; }
+.rf-col-mult-item { flex-shrink: 0; display: flex; justify-content: flex-start; }
+.rf-col-mult-ctrl {
+  display: flex; align-items: center; justify-content: center; gap: 2px;
+  padding: 1px 0; font-size: 0.65rem; color: #94a3b8;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 4px;
+}
+.rf-col-mult-ctrl button {
+  width: 16px; height: 16px; padding: 0;
+  border: 1px solid #e2e8f0; background: #fff;
+  border-radius: 3px; cursor: pointer; font-size: 0.6rem; line-height: 1;
+}
+.rf-col-mult-ctrl button:hover { background: #f1f5f9; }
+.rf-col-mult-ctrl button:disabled { opacity: 0.3; cursor: default; }
+.rf-col-mult-ctrl span { min-width: 14px; text-align: center; }
+
+/* Drop insertion line */
+.rf-drop-line {
+  position: fixed; width: 3px; pointer-events: none; z-index: 10000;
+  background: #3b82f6; border-radius: 2px; display: none;
+}
+
 
 /* Canvas shrinks when detail panel is visible */
 .rf-canvas--has-detail { right: 260px; }

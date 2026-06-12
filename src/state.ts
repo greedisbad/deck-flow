@@ -4,7 +4,7 @@ export interface GroupData {
   x: number;
   y: number;
   rows: number;
-  colWidths: number[];
+  colMults: number[];
   color: string;
   bgColor: string;
   rowColors: string[];

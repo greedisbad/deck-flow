@@ -13,10 +13,8 @@ import type { GroupData, CardData } from './state';
 import { exportJSON, importJSON, exportMarkdown } from './export';
 import DetailPanel from './DetailPanel';
 
-const DEFAULT_COL_W = 100;
 const DEFAULT_ROWS = 3;
 const DEFAULT_COLS = 4;
-const GAP = 2;
 
 const nodeTypes = { groupNode: GroupNode, cardNode: CardNode };
 
@@ -36,7 +34,9 @@ export default function App() {
     const s = getState();
     const ns: Node[] = [];
     s.groups.forEach(g => {
-      const totalW = g.colWidths.reduce((a: number, w: number) => a + w, 0) + GAP * (g.colWidths.length - 1);
+      const cardW = s.globalCardSize.width;
+      const colWidths = g.colMults.map(n => n * (cardW + 4) + 6);
+      const totalW = colWidths.reduce((a, w) => a + w, 0);
       const rowH = s.globalCardSize.height + 10;
       ns.push({
         id: g.id, type: 'groupNode', position: { x: g.x, y: g.y },
@@ -83,8 +83,8 @@ export default function App() {
   // Create demo content
   useEffect(() => {
     if (getState().groups.length > 0) return; // already initialized
-    const g1: GroupData = { id: nextGroupId(), title: 'Sprint 1', rows: DEFAULT_ROWS, colWidths: Array(DEFAULT_COLS).fill(DEFAULT_COL_W), color: '#94a3b8', bgColor: 'rgba(248,250,252,0.95)', rowColors: Array(DEFAULT_ROWS).fill(''), x: 200, y: 150 };
-    const g2: GroupData = { id: nextGroupId(), title: 'Sprint 2', rows: DEFAULT_ROWS, colWidths: Array(DEFAULT_COLS).fill(DEFAULT_COL_W), color: '#94a3b8', bgColor: 'rgba(248,250,252,0.95)', rowColors: Array(DEFAULT_ROWS).fill(''), x: 700, y: 150 };
+    const g1: GroupData = { id: nextGroupId(), title: 'Sprint 1', rows: DEFAULT_ROWS, colMults: Array(DEFAULT_COLS).fill(1), color: '#94a3b8', bgColor: 'rgba(248,250,252,0.95)', rowColors: Array(DEFAULT_ROWS).fill(''), x: 200, y: 150 };
+    const g2: GroupData = { id: nextGroupId(), title: 'Sprint 2', rows: DEFAULT_ROWS, colMults: Array(DEFAULT_COLS).fill(1), color: '#94a3b8', bgColor: 'rgba(248,250,252,0.95)', rowColors: Array(DEFAULT_ROWS).fill(''), x: 700, y: 150 };
     addGroup(g1); addGroup(g2);
     const cards = [
       ['Research', g1.id, 1, 1], ['Design', g1.id, 1, 2], ['Develop', g1.id, 2, 1], ['Test', g1.id, 2, 2],
@@ -130,7 +130,7 @@ export default function App() {
     const type = e.dataTransfer.getData('text/plain');
     const pos = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY });
     if (type === 'group') {
-      const g: GroupData = { id: nextGroupId(), title: 'New Group', rows: DEFAULT_ROWS, colWidths: Array(DEFAULT_COLS).fill(DEFAULT_COL_W), color: '#94a3b8', bgColor: 'rgba(248,250,252,0.95)', rowColors: Array(DEFAULT_ROWS).fill(''), x: pos.x, y: pos.y };
+      const g: GroupData = { id: nextGroupId(), title: 'New Group', rows: DEFAULT_ROWS, colMults: Array(DEFAULT_COLS).fill(1), color: '#94a3b8', bgColor: 'rgba(248,250,252,0.95)', rowColors: Array(DEFAULT_ROWS).fill(''), x: pos.x, y: pos.y };
       addGroup(g);
     } else if (type === 'card') {
       // Find td under cursor
@@ -182,6 +182,21 @@ export default function App() {
             getState().globalCardSize.width = w;
             document.querySelectorAll('.rf-card').forEach(el => { (el as HTMLElement).style.width = w + 'px'; });
             (t.nextElementSibling as HTMLElement).textContent = String(w);
+            // Update column widths, table widths, group wrapper widths
+            document.querySelectorAll('[data-group-id]').forEach(el => {
+              const gid = (el as HTMLElement).dataset.groupId;
+              if (!gid) return;
+              const grp = getState().groups.find(g => g.id === gid);
+              if (!grp) return;
+              const colWidths = grp.colMults.map(n => n * (w + 4) + 6);
+              const tw = colWidths.reduce((s, cw) => s + cw, 0);
+              const tbl = el.querySelector('table') as HTMLElement;
+              if (tbl) { tbl.style.width = tw + 'px'; }
+              const cols = el.querySelectorAll('col');
+              colWidths.forEach((cw, i) => { if (cols[i]) (cols[i] as HTMLElement).style.width = cw + 'px'; });
+              const wrapper = document.querySelector(`.react-flow__node[data-id="${gid}"]`) as HTMLElement;
+              if (wrapper) wrapper.style.width = tw + 16 + 'px';
+            });
           }}
           onChange={e => {
             getState().globalCardSize.width = parseInt((e.target as HTMLInputElement).value);

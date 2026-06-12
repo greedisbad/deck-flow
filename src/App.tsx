@@ -83,8 +83,8 @@ export default function App() {
   // Create demo content
   useEffect(() => {
     if (getState().groups.length > 0) return; // already initialized
-    const g1: GroupData = { id: nextGroupId(), title: 'Sprint 1', rows: DEFAULT_ROWS, colWidths: Array(DEFAULT_COLS).fill(DEFAULT_COL_W), color: '#94a3b8', bgColor: 'rgba(248,250,252,0.95)', x: 200, y: 150 };
-    const g2: GroupData = { id: nextGroupId(), title: 'Sprint 2', rows: DEFAULT_ROWS, colWidths: Array(DEFAULT_COLS).fill(DEFAULT_COL_W), color: '#94a3b8', bgColor: 'rgba(248,250,252,0.95)', x: 700, y: 150 };
+    const g1: GroupData = { id: nextGroupId(), title: 'Sprint 1', rows: DEFAULT_ROWS, colWidths: Array(DEFAULT_COLS).fill(DEFAULT_COL_W), color: '#94a3b8', bgColor: 'rgba(248,250,252,0.95)', rowColors: Array(DEFAULT_ROWS).fill(''), x: 200, y: 150 };
+    const g2: GroupData = { id: nextGroupId(), title: 'Sprint 2', rows: DEFAULT_ROWS, colWidths: Array(DEFAULT_COLS).fill(DEFAULT_COL_W), color: '#94a3b8', bgColor: 'rgba(248,250,252,0.95)', rowColors: Array(DEFAULT_ROWS).fill(''), x: 700, y: 150 };
     addGroup(g1); addGroup(g2);
     const cards = [
       ['Research', g1.id, 1, 1], ['Design', g1.id, 1, 2], ['Develop', g1.id, 2, 1], ['Test', g1.id, 2, 2],
@@ -107,11 +107,14 @@ export default function App() {
       const els = document.elementsFromPoint(cx, cy);
       const td = els.find((el: Element) => el.tagName === 'TD' && (el as HTMLElement).dataset.group) as HTMLElement | undefined;
       if (td) {
+        const g = getGroup(td.dataset.group!);
+        const bgColor = g?.rowColors?.[parseInt(td.dataset.row!, 10) - 1];
         updateCard(node.id, {
           groupId: td.dataset.group!,
           row: parseInt(td.dataset.row!, 10),
           col: parseInt(td.dataset.col!, 10),
           x: null, y: null,
+          ...(bgColor ? { bgColor } : {}),
         });
         setRefreshKey(k => k + 1);
       } else {
@@ -127,14 +130,16 @@ export default function App() {
     const type = e.dataTransfer.getData('text/plain');
     const pos = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY });
     if (type === 'group') {
-      const g: GroupData = { id: nextGroupId(), title: 'New Group', rows: DEFAULT_ROWS, colWidths: Array(DEFAULT_COLS).fill(DEFAULT_COL_W), color: '#94a3b8', bgColor: 'rgba(248,250,252,0.95)', x: pos.x, y: pos.y };
+      const g: GroupData = { id: nextGroupId(), title: 'New Group', rows: DEFAULT_ROWS, colWidths: Array(DEFAULT_COLS).fill(DEFAULT_COL_W), color: '#94a3b8', bgColor: 'rgba(248,250,252,0.95)', rowColors: Array(DEFAULT_ROWS).fill(''), x: pos.x, y: pos.y };
       addGroup(g);
     } else if (type === 'card') {
       // Find td under cursor
       const els = document.elementsFromPoint(e.clientX, e.clientY);
       const td = els.find(el => el.tagName === 'TD' && (el as HTMLElement).dataset.group) as HTMLElement | undefined;
       if (td) {
-        addCard({ id: nextCardId(), title: 'New Card', color: '#3182ce', bgColor: '#eff6ff', groupId: td.dataset.group!, row: parseInt(td.dataset.row!, 10), col: parseInt(td.dataset.col!, 10), x: null, y: null });
+        const g = getGroup(td.dataset.group!);
+        const rowBg = g?.rowColors?.[parseInt(td.dataset.row!, 10) - 1] || '#eff6ff';
+        addCard({ id: nextCardId(), title: 'New Card', color: '#3182ce', bgColor: rowBg, groupId: td.dataset.group!, row: parseInt(td.dataset.row!, 10), col: parseInt(td.dataset.col!, 10), x: null, y: null });
       } else {
         addCard({ id: nextCardId(), title: 'New Card', color: '#3182ce', bgColor: '#eff6ff', groupId: null, row: null, col: null, x: pos.x, y: pos.y });
       }
@@ -168,8 +173,48 @@ export default function App() {
         <button onClick={() => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json'; inp.onchange = () => { if (inp.files?.[0]) importJSON(inp.files[0]); }; inp.click(); }}>📂 Import</button>
         <button onClick={exportMarkdown}>📝 MD</button>
         <span className="rf-sep" />
-        <label>Card: <input type="number" defaultValue={80} onChange={e => { getState().globalCardSize.width = parseInt(e.target.value) || 80; setRefreshKey(k => k + 1); }} style={{ width: 50 }} />
-        ×<input type="number" defaultValue={40} onChange={e => { getState().globalCardSize.height = parseInt(e.target.value) || 40; setRefreshKey(k => k + 1); }} style={{ width: 50 }} /></label>
+        <span className="rf-toolbar-label">Card:</span>
+        <span style={{ fontSize: '0.7rem' }}>W</span>
+        <input type="range" min={40} max={200} value={getState().globalCardSize.width}
+          onInput={e => {
+            const t = e.target as HTMLInputElement;
+            const w = parseInt(t.value);
+            getState().globalCardSize.width = w;
+            document.querySelectorAll('.rf-card').forEach(el => { (el as HTMLElement).style.width = w + 'px'; });
+            (t.nextElementSibling as HTMLElement).textContent = String(w);
+          }}
+          onChange={e => {
+            getState().globalCardSize.width = parseInt((e.target as HTMLInputElement).value);
+            setRefreshKey(k => k + 1);
+          }}
+          style={{ width: 64 }} title="Card width" />
+        <span style={{ fontSize: '0.7rem', minWidth: 24 }}>{getState().globalCardSize.width}</span>
+        <span style={{ fontSize: '0.7rem' }}>H</span>
+        <input type="range" min={20} max={120} value={getState().globalCardSize.height}
+          onInput={e => {
+            const t = e.target as HTMLInputElement;
+            const h = parseInt(t.value);
+            getState().globalCardSize.height = h;
+            const rowH = h + 10;
+            document.querySelectorAll('.rf-card').forEach(el => { (el as HTMLElement).style.height = h + 'px'; });
+            document.querySelectorAll('td[data-group]').forEach(el => { (el as HTMLElement).style.height = rowH + 'px'; });
+            (t.nextElementSibling as HTMLElement).textContent = String(h);
+            // Update group node wrapper heights
+            document.querySelectorAll('[data-group-id]').forEach(el => {
+              const gid = (el as HTMLElement).dataset.groupId;
+              if (!gid) return;
+              const grp = getState().groups.find(g => g.id === gid);
+              if (!grp) return;
+              const wrapper = document.querySelector(`.react-flow__node[data-id="${gid}"]`) as HTMLElement;
+              if (wrapper) wrapper.style.height = rowH * grp.rows + 42 + 'px';
+            });
+          }}
+          onChange={e => {
+            getState().globalCardSize.height = parseInt((e.target as HTMLInputElement).value);
+            setRefreshKey(k => k + 1);
+          }}
+          style={{ width: 64 }} title="Card height" />
+        <span style={{ fontSize: '0.7rem', minWidth: 24 }}>{getState().globalCardSize.height}</span>
       </div>
       {/* Sidebar */}
       <div className="rf-sidebar">

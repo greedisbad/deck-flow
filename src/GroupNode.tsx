@@ -78,7 +78,7 @@ function GroupNode({ data }: Props) {
                   {cards.filter(card => card.row === r + 1 && card.col === c + 1).map(card => (
                     <div key={card.id}
                       className={`rf-card nodrag${getState().selectedId === card.id ? ' rf-card-selected' : ''}`}
-                      data-card-id={card.id}
+                      data-card-id={card.id} title={card.title}
                       style={{ width: getState().globalCardSize.width, height: cardH, borderColor: card.color, background: card.bgColor }}>
                       <span className="rf-card-text">{card.title}</span>
                     </div>

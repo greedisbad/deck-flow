@@ -7,6 +7,7 @@ export interface GroupData {
   colWidths: number[];
   color: string;
   bgColor: string;
+  rowColors: string[];
 }
 
 export interface CardData {
@@ -53,7 +54,17 @@ export function nextGroupId() { return `group-${++gid}`; }
 export function addGroup(g: GroupData) { state.groups.push(g); notify(); }
 export function removeGroup(id: string) { const i = state.groups.findIndex(g => g.id === id); if (i !== -1) state.groups.splice(i, 1); notify(); }
 export function getGroup(id: string) { return state.groups.find(g => g.id === id); }
-export function updateGroup(id: string, p: Partial<GroupData>) { const g = getGroup(id); if (g) Object.assign(g, p); notify(); }
+export function updateGroup(id: string, p: Partial<GroupData>) {
+  const g = getGroup(id); if (!g) return;
+  const prevRows = g.rows;
+  Object.assign(g, p);
+  // Auto-pad/trim rowColors when rows change
+  if (p.rows !== undefined && p.rows !== prevRows) {
+    while (g.rowColors.length < g.rows) g.rowColors.push('#eff6ff');
+    g.rowColors.length = g.rows;
+  }
+  notify();
+}
 
 let cid = 0;
 export function nextCardId() { return `card-${++cid}`; }

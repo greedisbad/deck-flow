@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { subscribe, selectItem, updateGroup, updateCard, removeGroup, removeCard, getSelected } from './state';
+import { getState, subscribe, selectItem, updateGroup, updateCard, removeGroup, removeCard, getSelected } from './state';
 
 const PRESET_COLORS = [
   '#ffffff', '#f8f9fa', '#e9ecef', '#dee2e6', '#ced4da', '#adb5bd', '#6c757d', '#495057', '#343a40', '#212529',
@@ -75,6 +75,19 @@ export default function DetailPanel() {
     window.dispatchEvent(new CustomEvent('workflow:drag'));
   };
 
+  const handleRowColorChange = (rowIdx: number, color: string) => {
+    if (type !== 'group') return;
+    const rc = [...(data as any).rowColors];
+    rc[rowIdx] = color;
+    updateGroup(data.id, { rowColors: rc });
+    // Apply to all existing cards in this row
+    const s = getState();
+    s.cards.filter(c => c.groupId === data.id && c.row === rowIdx + 1).forEach(c => {
+      updateCard(c.id, { bgColor: color || '#eff6ff' });
+    });
+    window.dispatchEvent(new CustomEvent('workflow:drag'));
+  };
+
   const handleDelete = () => {
     if (type === 'group') removeGroup(data.id);
     else removeCard(data.id);
@@ -95,14 +108,30 @@ export default function DetailPanel() {
       </div>
 
       <label className="rf-detail-label">Title</label>
-      <input
+      <textarea
         className="rf-detail-input"
         value={data.title}
         onChange={e => handleTitleChange(e.target.value)}
+        rows={3}
       />
 
       <ColorPicker label="Border Color" value={data.color} onChange={handleBorderColorChange} />
       <ColorPicker label="Background" value={data.bgColor} onChange={handleBgColorChange} />
+
+      {type === 'group' && (
+        <div className="rf-detail-rows">
+          <label className="rf-detail-label">Row Colors</label>
+          {(data as any).rowColors?.map((rc: string, i: number) => (
+            <div key={i} className="rf-detail-row-item">
+              <span className="rf-detail-row-num">Row {i + 1}</span>
+              <span className="rf-detail-row-swatch" style={{ background: rc || 'transparent' }} />
+              <input type="color" value={rc || '#eff6ff'}
+                onChange={e => handleRowColorChange(i, e.target.value)} />
+              {rc && <button className="rf-detail-row-clear" onClick={() => handleRowColorChange(i, '')}>✕</button>}
+            </div>
+          ))}
+        </div>
+      )}
 
       <button className="rf-detail-delete" onClick={handleDelete}>
         🗑 Delete

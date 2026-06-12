@@ -8,14 +8,14 @@ import '@xyflow/react/dist/style.css';
 import './style.css';
 import GroupNode from './GroupNode';
 import CardNode from './CardNode';
-import { getState, nextGroupId, addGroup, removeGroup, nextCardId, addCard, removeCard, updateCard, getCard, getGroup, updateGroup } from './state';
+import { getState, nextGroupId, addGroup, removeGroup, nextCardId, addCard, removeCard, updateCard, getCard, getGroup, updateGroup, selectItem } from './state';
 import type { GroupData, CardData } from './state';
 import { exportJSON, importJSON, exportMarkdown } from './export';
+import DetailPanel from './DetailPanel';
 
 const DEFAULT_COL_W = 100;
 const DEFAULT_ROWS = 3;
 const DEFAULT_COLS = 4;
-const ROW_H = 50;
 const GAP = 2;
 
 const nodeTypes = { groupNode: GroupNode, cardNode: CardNode };
@@ -26,15 +26,22 @@ export default function App() {
   const [edges] = useEdgesState([]);
   const rf = useReactFlow();
 
+  // Expose ReactFlow instance so drag.ts can convert screen→flow coordinates
+  useEffect(() => {
+    (window as any).__reactFlow = rf;
+    return () => { delete (window as any).__reactFlow; };
+  }, [rf]);
+
   const buildNodes = useCallback(() => {
     const s = getState();
     const ns: Node[] = [];
     s.groups.forEach(g => {
       const totalW = g.colWidths.reduce((a: number, w: number) => a + w, 0) + GAP * (g.colWidths.length - 1);
+      const rowH = s.globalCardSize.height + 10;
       ns.push({
         id: g.id, type: 'groupNode', position: { x: g.x, y: g.y },
         data: { group: g, onUpdate: () => setRefreshKey(k => k + 1) },
-        style: { width: totalW + 16, height: ROW_H * g.rows + 42 },
+        style: { width: totalW + 16, height: rowH * g.rows + 42 },
       });
     });
     s.cards.filter(c => !c.groupId && c.x != null).forEach(c => {
@@ -56,18 +63,35 @@ export default function App() {
     return () => window.removeEventListener('workflow:import', handler);
   }, []);
 
+  // Listen for native card drag completion
+  useEffect(() => {
+    const handler = () => setRefreshKey(k => k + 1);
+    window.addEventListener('workflow:drag', handler);
+    return () => window.removeEventListener('workflow:drag', handler);
+  }, []);
+
+  // Listen for card click inside group tables (from drag.ts)
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const cardId = (e as CustomEvent).detail?.cardId;
+      if (cardId) { selectItem(cardId); setRefreshKey(k => k + 1); }
+    };
+    window.addEventListener('workflow:select-card', handler);
+    return () => window.removeEventListener('workflow:select-card', handler);
+  }, []);
+
   // Create demo content
   useEffect(() => {
     if (getState().groups.length > 0) return; // already initialized
-    const g1: GroupData = { id: nextGroupId(), title: 'Sprint 1', rows: DEFAULT_ROWS, colWidths: Array(DEFAULT_COLS).fill(DEFAULT_COL_W), color: '#94a3b8', x: 200, y: 150 };
-    const g2: GroupData = { id: nextGroupId(), title: 'Sprint 2', rows: DEFAULT_ROWS, colWidths: Array(DEFAULT_COLS).fill(DEFAULT_COL_W), color: '#94a3b8', x: 700, y: 150 };
+    const g1: GroupData = { id: nextGroupId(), title: 'Sprint 1', rows: DEFAULT_ROWS, colWidths: Array(DEFAULT_COLS).fill(DEFAULT_COL_W), color: '#94a3b8', bgColor: 'rgba(248,250,252,0.95)', x: 200, y: 150 };
+    const g2: GroupData = { id: nextGroupId(), title: 'Sprint 2', rows: DEFAULT_ROWS, colWidths: Array(DEFAULT_COLS).fill(DEFAULT_COL_W), color: '#94a3b8', bgColor: 'rgba(248,250,252,0.95)', x: 700, y: 150 };
     addGroup(g1); addGroup(g2);
     const cards = [
       ['Research', g1.id, 1, 1], ['Design', g1.id, 1, 2], ['Develop', g1.id, 2, 1], ['Test', g1.id, 2, 2],
       ['Deploy', g2.id, 1, 1], ['Monitor', g2.id, 1, 2],
     ] as const;
-    cards.forEach(([t, gid, r, c]) => addCard({ id: nextCardId(), title: t, color: '#3182ce', groupId: gid, row: r, col: c, x: null, y: null }));
-    addCard({ id: nextCardId(), title: 'Ideas', color: '#3182ce', groupId: null, row: null, col: null, x: 250, y: 400 });
+    cards.forEach(([t, gid, r, c]) => addCard({ id: nextCardId(), title: t, color: '#3182ce', bgColor: '#eff6ff', groupId: gid, row: r, col: c, x: null, y: null }));
+    addCard({ id: nextCardId(), title: 'Ideas', color: '#3182ce', bgColor: '#eff6ff', groupId: null, row: null, col: null, x: 250, y: 400 });
     setRefreshKey(k => k + 1);
   }, []);
 
@@ -77,7 +101,22 @@ export default function App() {
       const g = getGroup(node.id);
       if (g) { g.x = node.position.x; g.y = node.position.y; }
     } else if (node.id.startsWith('card-')) {
-      updateCard(node.id, { x: node.position.x, y: node.position.y });
+      // Check if free-floating card was dropped onto a group cell
+      const cx = _evt.clientX ?? _evt.nativeEvent?.clientX ?? 0;
+      const cy = _evt.clientY ?? _evt.nativeEvent?.clientY ?? 0;
+      const els = document.elementsFromPoint(cx, cy);
+      const td = els.find((el: Element) => el.tagName === 'TD' && (el as HTMLElement).dataset.group) as HTMLElement | undefined;
+      if (td) {
+        updateCard(node.id, {
+          groupId: td.dataset.group!,
+          row: parseInt(td.dataset.row!, 10),
+          col: parseInt(td.dataset.col!, 10),
+          x: null, y: null,
+        });
+        setRefreshKey(k => k + 1);
+      } else {
+        updateCard(node.id, { x: node.position.x, y: node.position.y });
+      }
     }
   }, []);
 
@@ -88,16 +127,16 @@ export default function App() {
     const type = e.dataTransfer.getData('text/plain');
     const pos = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY });
     if (type === 'group') {
-      const g: GroupData = { id: nextGroupId(), title: 'New Group', rows: DEFAULT_ROWS, colWidths: Array(DEFAULT_COLS).fill(DEFAULT_COL_W), color: '#94a3b8', x: pos.x, y: pos.y };
+      const g: GroupData = { id: nextGroupId(), title: 'New Group', rows: DEFAULT_ROWS, colWidths: Array(DEFAULT_COLS).fill(DEFAULT_COL_W), color: '#94a3b8', bgColor: 'rgba(248,250,252,0.95)', x: pos.x, y: pos.y };
       addGroup(g);
     } else if (type === 'card') {
       // Find td under cursor
       const els = document.elementsFromPoint(e.clientX, e.clientY);
       const td = els.find(el => el.tagName === 'TD' && (el as HTMLElement).dataset.group) as HTMLElement | undefined;
       if (td) {
-        addCard({ id: nextCardId(), title: 'New Card', color: '#3182ce', groupId: td.dataset.group!, row: parseInt(td.dataset.row!, 10), col: parseInt(td.dataset.col!, 10), x: null, y: null });
+        addCard({ id: nextCardId(), title: 'New Card', color: '#3182ce', bgColor: '#eff6ff', groupId: td.dataset.group!, row: parseInt(td.dataset.row!, 10), col: parseInt(td.dataset.col!, 10), x: null, y: null });
       } else {
-        addCard({ id: nextCardId(), title: 'New Card', color: '#3182ce', groupId: null, row: null, col: null, x: pos.x, y: pos.y });
+        addCard({ id: nextCardId(), title: 'New Card', color: '#3182ce', bgColor: '#eff6ff', groupId: null, row: null, col: null, x: pos.x, y: pos.y });
       }
     }
     setRefreshKey(k => k + 1);
@@ -138,12 +177,19 @@ export default function App() {
         <div className="rf-sidebar-item" draggable onDragStart={e => e.dataTransfer.setData('text/plain', 'card')}>📋 Card</div>
       </div>
       {/* Canvas */}
-      <div className="rf-canvas" onDragOver={onDragOver} onDrop={onDrop}>
+      <div className={`rf-canvas${getState().selectedId ? ' rf-canvas--has-detail' : ''}`} onDragOver={onDragOver} onDrop={onDrop}>
         <ReactFlow
           nodes={nodes}
           edges={edges}
           onNodesChange={onNodesChange}
           onNodeDragStop={onNodeDragStop}
+          onNodeClick={(evt, node) => {
+            // Cards inside group tables are handled by drag.ts → workflow:select-card
+            const target = evt.target as HTMLElement;
+            if (target?.closest('.rf-card:not(.rf-card-buffer)')) return;
+            selectItem(node.id); setRefreshKey(k => k + 1);
+          }}
+          onPaneClick={() => { selectItem(null); setRefreshKey(k => k + 1); }}
           nodeTypes={nodeTypes}
           fitView={false}
           defaultViewport={{ x: 0, y: 0, zoom: 1 }}
@@ -154,6 +200,7 @@ export default function App() {
           <Controls />
         </ReactFlow>
       </div>
+      <DetailPanel />
     </div>
   );
 }

@@ -7,7 +7,7 @@ function CardNode({ data }: { data: { card: CardData } }) {
   const s = getState();
   return (
     <div className="rf-card rf-card-buffer" data-card-id={c.id}
-      style={{ width: s.globalCardSize.width, height: s.globalCardSize.height, borderColor: c.color }}>
+      style={{ width: s.globalCardSize.width, height: s.globalCardSize.height, borderColor: c.color, background: c.bgColor }}>
       <span className="rf-card-text">{c.title}</span>
     </div>
   );

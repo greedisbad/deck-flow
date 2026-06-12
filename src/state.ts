@@ -6,12 +6,14 @@ export interface GroupData {
   rows: number;
   colWidths: number[];
   color: string;
+  bgColor: string;
 }
 
 export interface CardData {
   id: string;
   title: string;
   color: string;
+  bgColor: string;
   groupId: string | null;
   row: number | null;
   col: number | null;
@@ -29,12 +31,14 @@ export interface AppState {
   groups: GroupData[];
   cards: CardData[];
   globalCardSize: { width: number; height: number };
+  selectedId: string | null;
 }
 
 const state: AppState = {
   groups: [],
   cards: [],
   globalCardSize: { width: 80, height: 40 },
+  selectedId: null,
 };
 
 type Listener = () => void;
@@ -57,3 +61,16 @@ export function addCard(c: CardData) { state.cards.push(c); notify(); }
 export function removeCard(id: string) { const i = state.cards.findIndex(c => c.id === id); if (i !== -1) state.cards.splice(i, 1); notify(); }
 export function getCard(id: string) { return state.cards.find(c => c.id === id); }
 export function updateCard(id: string, p: Partial<CardData>) { const c = getCard(id); if (c) Object.assign(c, p); notify(); }
+export function selectItem(id: string | null) { state.selectedId = id; notify(); }
+export function getSelected() {
+  if (!state.selectedId) return null;
+  if (state.selectedId.startsWith('group-')) {
+    const g = state.groups.find(g => g.id === state.selectedId);
+    return g ? { type: 'group' as const, data: g } : null;
+  }
+  if (state.selectedId.startsWith('card-')) {
+    const c = state.cards.find(c => c.id === state.selectedId);
+    return c ? { type: 'card' as const, data: c } : null;
+  }
+  return null;
+}

@@ -28,7 +28,7 @@ function GroupNode({ data }: Props) {
   const colWidths = g.colMults.map(n => n * (cardW + 4) + COL_PAD);
   const totalW = colWidths.reduce((s, w) => s + w, 0);
 
-  // --- Context menu ---
+  // --- 右键菜单 ---
   const [ctxMenu, setCtxMenu] = useState<CtxMenu | null>(null);
   const closeMenu = useCallback(() => setCtxMenu(null), []);
 
@@ -43,7 +43,7 @@ function GroupNode({ data }: Props) {
     };
   }, [ctxMenu]);
 
-  // --- Row/Col mutations (called from context menu) ---
+  // --- 行列增删（右键菜单调用） ---
   const doInsertRow = useCallback((above: boolean) => {
     if (!ctxMenu) return;
     const atRow = above ? ctxMenu.rowIdx : ctxMenu.rowIdx + 1;
@@ -81,7 +81,7 @@ function GroupNode({ data }: Props) {
     data.onUpdate();
   }, [g.id, g.colMults]);
 
-  // --- Sync React Flow node dimensions ---
+  // --- 同步 React Flow 节点尺寸 ---
   const rootRef = useRef<HTMLDivElement>(null);
   const prevDim = useRef({ w: 0, h: 0 });
   useLayoutEffect(() => {
@@ -158,15 +158,15 @@ function GroupNode({ data }: Props) {
       {/* Context menu popup — portal to body to escape React Flow transforms */}
       {ctxMenu && createPortal(
         <div className="rf-ctx-menu" style={{ left: ctxMenu.x, top: ctxMenu.y }}>
-          <div className="rf-ctx-group-label">Row {ctxMenu.rowIdx + 1}</div>
-          <button onClick={() => doInsertRow(true)}>Insert Row Above</button>
-          <button onClick={() => doInsertRow(false)}>Insert Row Below</button>
-          <button onClick={doDeleteRow} disabled={g.rows <= 1}>Delete This Row</button>
+          <div className="rf-ctx-group-label">第 {ctxMenu.rowIdx + 1} 行</div>
+          <button onClick={() => doInsertRow(true)}>在上方插入行</button>
+          <button onClick={() => doInsertRow(false)}>在下方插入行</button>
+          <button onClick={doDeleteRow} disabled={g.rows <= 1}>删除此行</button>
           <div className="rf-ctx-sep" />
-          <div className="rf-ctx-group-label">Col {ctxMenu.colIdx + 1}</div>
-          <button onClick={() => doInsertCol(true)}>Insert Column Left</button>
-          <button onClick={() => doInsertCol(false)}>Insert Column Right</button>
-          <button onClick={doDeleteCol} disabled={g.colMults.length <= 1}>Delete This Column</button>
+          <div className="rf-ctx-group-label">第 {ctxMenu.colIdx + 1} 列</div>
+          <button onClick={() => doInsertCol(true)}>在左侧插入列</button>
+          <button onClick={() => doInsertCol(false)}>在右侧插入列</button>
+          <button onClick={doDeleteCol} disabled={g.colMults.length <= 1}>删除此列</button>
         </div>,
         document.body
       )}

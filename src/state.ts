@@ -58,7 +58,7 @@ export function updateGroup(id: string, p: Partial<GroupData>) {
   const g = getGroup(id); if (!g) return;
   const prevRows = g.rows;
   Object.assign(g, p);
-  // Auto-pad/trim rowColors when rows change
+  // 行数变化时自动补齐/裁剪 rowColors
   if (p.rows !== undefined && p.rows !== prevRows) {
     while (g.rowColors.length < g.rows) g.rowColors.push('#eff6ff');
     g.rowColors.length = g.rows;
@@ -74,7 +74,7 @@ export function getCard(id: string) { return state.cards.find(c => c.id === id);
 export function updateCard(id: string, p: Partial<CardData>) { const c = getCard(id); if (c) Object.assign(c, p); notify(); }
 export function selectItem(id: string | null) { state.selectedId = id; notify(); }
 
-// --- Row/column insert/delete ---
+// --- 行列增删 ---
 export function insertRowAt(groupId: string, atRow: number) {
   const g = getGroup(groupId); if (!g) return;
   // atRow is 0-based destination. Shift cards at row >= atRow+1 down.

@@ -24,7 +24,7 @@ export default function App() {
   const [edges] = useEdgesState([]);
   const rf = useReactFlow();
 
-  // Expose ReactFlow instance so drag.ts can convert screen→flow coordinates
+  // 暴露 ReactFlow 实例供 drag.ts 做屏幕→画布坐标转换
   useEffect(() => {
     (window as any).__reactFlow = rf;
     return () => { delete (window as any).__reactFlow; };
@@ -53,8 +53,8 @@ export default function App() {
         });
       });
     } catch (err) {
-      console.error('buildNodes failed, resetting state', err);
-      // Reset state to recover
+      console.error('构建节点失败，重置状态', err);
+      // 重置状态以恢复
       s.groups = [];
       s.cards = [];
     }
@@ -63,21 +63,21 @@ export default function App() {
 
   useEffect(() => { setNodes(buildNodes()); }, [buildNodes]);
 
-  // Listen for import
+  // 监听导入事件
   useEffect(() => {
     const handler = () => setRefreshKey(k => k + 1);
     window.addEventListener('workflow:import', handler);
     return () => window.removeEventListener('workflow:import', handler);
   }, []);
 
-  // Listen for native card drag completion
+  // 监听原生卡片拖拽完成
   useEffect(() => {
     const handler = () => setRefreshKey(k => k + 1);
     window.addEventListener('workflow:drag', handler);
     return () => window.removeEventListener('workflow:drag', handler);
   }, []);
 
-  // Listen for card click inside group tables (from drag.ts)
+  // 监听表格内卡片点击（来自 drag.ts）
   useEffect(() => {
     const handler = (e: Event) => {
       const cardId = (e as CustomEvent).detail?.cardId;
@@ -87,28 +87,28 @@ export default function App() {
     return () => window.removeEventListener('workflow:select-card', handler);
   }, []);
 
-  // Create demo content
+  // 创建演示内容
   useEffect(() => {
-    if (getState().groups.length > 0) return; // already initialized
-    const g1: GroupData = { id: nextGroupId(), title: 'Sprint 1', rows: DEFAULT_ROWS, colMults: Array(DEFAULT_COLS).fill(1), color: '#94a3b8', bgColor: 'rgba(248,250,252,0.95)', rowColors: Array(DEFAULT_ROWS).fill(''), x: 200, y: 150 };
-    const g2: GroupData = { id: nextGroupId(), title: 'Sprint 2', rows: DEFAULT_ROWS, colMults: Array(DEFAULT_COLS).fill(1), color: '#94a3b8', bgColor: 'rgba(248,250,252,0.95)', rowColors: Array(DEFAULT_ROWS).fill(''), x: 700, y: 150 };
+    if (getState().groups.length > 0) return; // 已初始化
+    const g1: GroupData = { id: nextGroupId(), title: '迭代 1', rows: DEFAULT_ROWS, colMults: Array(DEFAULT_COLS).fill(1), color: '#94a3b8', bgColor: 'rgba(248,250,252,0.95)', rowColors: Array(DEFAULT_ROWS).fill(''), x: 200, y: 150 };
+    const g2: GroupData = { id: nextGroupId(), title: '迭代 2', rows: DEFAULT_ROWS, colMults: Array(DEFAULT_COLS).fill(1), color: '#94a3b8', bgColor: 'rgba(248,250,252,0.95)', rowColors: Array(DEFAULT_ROWS).fill(''), x: 700, y: 150 };
     addGroup(g1); addGroup(g2);
     const cards = [
-      ['Research', g1.id, 1, 1], ['Design', g1.id, 1, 2], ['Develop', g1.id, 2, 1], ['Test', g1.id, 2, 2],
-      ['Deploy', g2.id, 1, 1], ['Monitor', g2.id, 1, 2],
+      ['调研', g1.id, 1, 1], ['设计', g1.id, 1, 2], ['开发', g1.id, 2, 1], ['测试', g1.id, 2, 2],
+      ['部署', g2.id, 1, 1], ['监控', g2.id, 1, 2],
     ] as const;
     cards.forEach(([t, gid, r, c]) => addCard({ id: nextCardId(), title: t, color: '#3182ce', bgColor: '#eff6ff', groupId: gid, row: r, col: c, x: null, y: null }));
-    addCard({ id: nextCardId(), title: 'Ideas', color: '#3182ce', bgColor: '#eff6ff', groupId: null, row: null, col: null, x: 250, y: 400 });
+    addCard({ id: nextCardId(), title: '想法', color: '#3182ce', bgColor: '#eff6ff', groupId: null, row: null, col: null, x: 250, y: 400 });
     setRefreshKey(k => k + 1);
   }, []);
 
-  // Sync node positions to group state
+  // 同步节点位置到状态
   const onNodeDragStop = useCallback((_evt: any, node: any) => {
     if (node.id.startsWith('group-')) {
       const g = getGroup(node.id);
       if (g) { g.x = node.position.x; g.y = node.position.y; }
     } else if (node.id.startsWith('card-')) {
-      // Check if free-floating card was dropped onto a group cell
+      // 检测游离卡片是否拖到了板块格子上
       const cx = _evt.clientX ?? _evt.nativeEvent?.clientX ?? 0;
       const cy = _evt.clientY ?? _evt.nativeEvent?.clientY ?? 0;
       const els = document.elementsFromPoint(cx, cy);
@@ -137,7 +137,7 @@ export default function App() {
     const type = e.dataTransfer.getData('text/plain');
     const pos = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY });
     if (type === 'group') {
-      const g: GroupData = { id: nextGroupId(), title: 'New Group', rows: DEFAULT_ROWS, colMults: Array(DEFAULT_COLS).fill(1), color: '#94a3b8', bgColor: 'rgba(248,250,252,0.95)', rowColors: Array(DEFAULT_ROWS).fill(''), x: pos.x, y: pos.y };
+      const g: GroupData = { id: nextGroupId(), title: '新板块', rows: DEFAULT_ROWS, colMults: Array(DEFAULT_COLS).fill(1), color: '#94a3b8', bgColor: 'rgba(248,250,252,0.95)', rowColors: Array(DEFAULT_ROWS).fill(''), x: pos.x, y: pos.y };
       addGroup(g);
     } else if (type === 'card') {
       // Find td under cursor
@@ -146,9 +146,9 @@ export default function App() {
       if (td) {
         const g = getGroup(td.dataset.group!);
         const rowBg = g?.rowColors?.[parseInt(td.dataset.row!, 10) - 1] || '#eff6ff';
-        addCard({ id: nextCardId(), title: 'New Card', color: '#3182ce', bgColor: rowBg, groupId: td.dataset.group!, row: parseInt(td.dataset.row!, 10), col: parseInt(td.dataset.col!, 10), x: null, y: null });
+        addCard({ id: nextCardId(), title: '新卡片', color: '#3182ce', bgColor: rowBg, groupId: td.dataset.group!, row: parseInt(td.dataset.row!, 10), col: parseInt(td.dataset.col!, 10), x: null, y: null });
       } else {
-        addCard({ id: nextCardId(), title: 'New Card', color: '#3182ce', bgColor: '#eff6ff', groupId: null, row: null, col: null, x: pos.x, y: pos.y });
+        addCard({ id: nextCardId(), title: '新卡片', color: '#3182ce', bgColor: '#eff6ff', groupId: null, row: null, col: null, x: pos.x, y: pos.y });
       }
     }
     setRefreshKey(k => k + 1);
@@ -176,11 +176,11 @@ export default function App() {
     <div style={{ width: '100%', height: '100%' }}>
       {/* Toolbar */}
       <div className="rf-toolbar">
-        <button onClick={exportJSON}>💾 Export</button>
-        <button onClick={() => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json'; inp.onchange = () => { if (inp.files?.[0]) importJSON(inp.files[0]); }; inp.click(); }}>📂 Import</button>
+        <button onClick={exportJSON}>💾 导出</button>
+        <button onClick={() => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json'; inp.onchange = () => { if (inp.files?.[0]) importJSON(inp.files[0]); }; inp.click(); }}>📂 导入</button>
         <button onClick={exportMarkdown}>📝 MD</button>
         <span className="rf-sep" />
-        <span className="rf-toolbar-label">Card:</span>
+        <span className="rf-toolbar-label">卡片尺寸:</span>
         <span style={{ fontSize: '0.7rem' }}>W</span>
         <input type="range" min={40} max={200} value={getState().globalCardSize.width}
           onInput={e => {
@@ -209,7 +209,7 @@ export default function App() {
             getState().globalCardSize.width = parseInt((e.target as HTMLInputElement).value);
             setRefreshKey(k => k + 1);
           }}
-          style={{ width: 64 }} title="Card width" />
+          style={{ width: 64 }} title="卡片宽度" />
         <span style={{ fontSize: '0.7rem', minWidth: 24 }}>{getState().globalCardSize.width}</span>
         <span style={{ fontSize: '0.7rem' }}>H</span>
         <input type="range" min={20} max={120} value={getState().globalCardSize.height}
@@ -221,7 +221,7 @@ export default function App() {
             document.querySelectorAll('.rf-card').forEach(el => { (el as HTMLElement).style.height = h + 'px'; });
             document.querySelectorAll('td[data-group]').forEach(el => { (el as HTMLElement).style.height = rowH + 'px'; });
             (t.nextElementSibling as HTMLElement).textContent = String(h);
-            // Update group node wrapper heights
+            // 更新板块节点高度
             document.querySelectorAll('[data-group-id]').forEach(el => {
               const gid = (el as HTMLElement).dataset.groupId;
               if (!gid) return;
@@ -235,13 +235,13 @@ export default function App() {
             getState().globalCardSize.height = parseInt((e.target as HTMLInputElement).value);
             setRefreshKey(k => k + 1);
           }}
-          style={{ width: 64 }} title="Card height" />
+          style={{ width: 64 }} title="卡片高度" />
         <span style={{ fontSize: '0.7rem', minWidth: 24 }}>{getState().globalCardSize.height}</span>
       </div>
       {/* Sidebar */}
       <div className="rf-sidebar">
-        <div className="rf-sidebar-item" draggable onDragStart={e => e.dataTransfer.setData('text/plain', 'group')}>🗂️ Group</div>
-        <div className="rf-sidebar-item" draggable onDragStart={e => e.dataTransfer.setData('text/plain', 'card')}>📋 Card</div>
+        <div className="rf-sidebar-item" draggable onDragStart={e => e.dataTransfer.setData('text/plain', 'group')}>🗂️ 板块</div>
+        <div className="rf-sidebar-item" draggable onDragStart={e => e.dataTransfer.setData('text/plain', 'card')}>📋 卡片</div>
       </div>
       {/* Canvas */}
       <div className={`rf-canvas${getState().selectedId ? ' rf-canvas--has-detail' : ''}`} onDragOver={onDragOver} onDrop={onDrop}>

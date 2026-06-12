@@ -36,7 +36,7 @@ function ColorPicker({ label, value, onChange }: { label: string; value: string;
           </div>
           <div className="rf-color-custom">
             <input type="color" value={value} onChange={e => onChange(e.target.value)} />
-            <span>Custom</span>
+            <span>自定义</span>
           </div>
         </div>
       )}
@@ -103,11 +103,11 @@ export default function DetailPanel() {
   return (
     <div className="rf-detail-panel">
       <div className="rf-detail-header">
-        <span className="rf-detail-type">{type === 'group' ? '📁 Group' : '📋 Card'}</span>
+        <span className="rf-detail-type">{type === 'group' ? '📁 板块' : '📋 卡片'}</span>
         <button className="rf-detail-close" onClick={handleDeselect}>✕</button>
       </div>
 
-      <label className="rf-detail-label">Title</label>
+      <label className="rf-detail-label">标题</label>
       <textarea
         className="rf-detail-input"
         value={data.title}
@@ -115,15 +115,15 @@ export default function DetailPanel() {
         rows={3}
       />
 
-      <ColorPicker label="Border Color" value={data.color} onChange={handleBorderColorChange} />
-      <ColorPicker label="Background" value={data.bgColor} onChange={handleBgColorChange} />
+      <ColorPicker label="边框颜色" value={data.color} onChange={handleBorderColorChange} />
+      <ColorPicker label="背景颜色" value={data.bgColor} onChange={handleBgColorChange} />
 
       {type === 'group' && (
         <div className="rf-detail-rows">
-          <label className="rf-detail-label">Row Colors</label>
+          <label className="rf-detail-label">行颜色</label>
           {(data as any).rowColors?.map((rc: string, i: number) => (
             <div key={i} className="rf-detail-row-item">
-              <span className="rf-detail-row-num">Row {i + 1}</span>
+              <span className="rf-detail-row-num">第 {i + 1} 行</span>
               <span className="rf-detail-row-swatch" style={{ background: rc || 'transparent' }} />
               <input type="color" value={rc || '#eff6ff'}
                 onChange={e => handleRowColorChange(i, e.target.value)} />
@@ -134,7 +134,7 @@ export default function DetailPanel() {
       )}
 
       <button className="rf-detail-delete" onClick={handleDelete}>
-        🗑 Delete
+        🗑 删除
       </button>
     </div>
   );

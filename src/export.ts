@@ -30,7 +30,7 @@ function sanitizeMd(s: string): string {
 
 export function exportMarkdown() {
   const s = getState();
-  let md = '# Workflow Export\n\n';
+  let md = '# 工作流导出\n\n';
   s.groups.forEach(g => {
     md += `## ${sanitizeMd(g.title)}\n\n`;
     const cols = g.colMults.length;
@@ -47,7 +47,7 @@ export function exportMarkdown() {
     md += '\n';
   });
   const buf = s.cards.filter(c => !c.groupId);
-  if (buf.length) { md += '## Buffer\n\n'; buf.forEach(c => md += `- ${sanitizeMd(c.title)}\n`); }
+  if (buf.length) { md += '## 未分类\n\n'; buf.forEach(c => md += `- ${sanitizeMd(c.title)}\n`); }
   download(md, 'workflow.md', 'text/markdown');
 }
 

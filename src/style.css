@@ -38,20 +38,33 @@
 }
 .rf-group-title { font-weight: 600; font-size: 1.05rem; }
 .rf-group-controls {
-  position: absolute; top: -28px; left: 6px;
   font-size: 0.7rem; display: flex; align-items: center; gap: 2px;
-  background: #fff; border: 1px solid #e2e8f0; border-radius: 4px;
-  padding: 2px 4px; opacity: 0; transition: opacity 0.15s;
-}
-.rf-group:hover .rf-group-controls { opacity: 1; }
-.rf-group-controls button {
-  width: 18px; height: 18px; border: 1px solid #cbd5e1; background: #fff;
-  border-radius: 3px; cursor: pointer; font-size: 0.65rem;
+  color: #94a3b8;
 }
 
 /* Table */
 .rf-table {
   table-layout: fixed; border-collapse: collapse;
+}
+/* Context menu */
+.rf-ctx-menu {
+  position: fixed; z-index: 20000;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 4px;
+  min-width: 170px;
+}
+.rf-ctx-menu button {
+  display: block; width: 100%; padding: 6px 10px;
+  border: none; background: none; text-align: left;
+  font-size: 0.8rem; cursor: pointer; border-radius: 4px;
+}
+.rf-ctx-menu button:hover { background: #f1f5f9; }
+.rf-ctx-menu button:disabled { color: #cbd5e1; cursor: default; background: none; }
+.rf-ctx-sep {
+  height: 1px; background: #e2e8f0; margin: 4px 6px;
+}
+.rf-ctx-group-label {
+  font-size: 0.65rem; color: #94a3b8; padding: 2px 10px; font-weight: 600;
 }
 .rf-table td {
   border: 1px solid #cbd5e1; background: #f8fafc;
@@ -76,10 +89,10 @@
 .rf-col-mults {
   position: absolute; bottom: -24px; left: 6px;
   display: flex; justify-content: flex-start; gap: 0;
-  opacity: 0; transition: opacity 0.15s;
+  opacity: 0.4; transition: opacity 0.15s;
 }
 .rf-group:hover .rf-col-mults { opacity: 1; }
-.rf-col-mult-item { flex-shrink: 0; display: flex; justify-content: flex-start; }
+.rf-col-mult-item { flex-shrink: 0; display: flex; justify-content: flex-start; cursor: context-menu; }
 .rf-col-mult-ctrl {
   display: flex; align-items: center; justify-content: center; gap: 2px;
   padding: 1px 0; font-size: 0.65rem; color: #94a3b8;
@@ -93,6 +106,25 @@
 .rf-col-mult-ctrl button:hover { background: #f1f5f9; }
 .rf-col-mult-ctrl button:disabled { opacity: 0.3; cursor: default; }
 .rf-col-mult-ctrl span { min-width: 14px; text-align: center; }
+
+/* Row right-click hint */
+.rf-row { cursor: default; }
+.rf-row:hover td { background: #f1f5f9; }
+
+/* Context menu */
+.rf-ctx-menu {
+  position: fixed; z-index: 20000;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 4px;
+  min-width: 160px;
+}
+.rf-ctx-menu button {
+  display: block; width: 100%; padding: 6px 10px;
+  border: none; background: none; text-align: left;
+  font-size: 0.8rem; cursor: pointer; border-radius: 4px;
+}
+.rf-ctx-menu button:hover { background: #f1f5f9; }
+.rf-ctx-menu button:disabled { color: #cbd5e1; cursor: default; background: none; }
 
 /* Drop insertion line */
 .rf-drop-line {

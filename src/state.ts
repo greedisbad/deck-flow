@@ -73,6 +73,47 @@ export function removeCard(id: string) { const i = state.cards.findIndex(c => c.
 export function getCard(id: string) { return state.cards.find(c => c.id === id); }
 export function updateCard(id: string, p: Partial<CardData>) { const c = getCard(id); if (c) Object.assign(c, p); notify(); }
 export function selectItem(id: string | null) { state.selectedId = id; notify(); }
+
+// --- Row/column insert/delete ---
+export function insertRowAt(groupId: string, atRow: number) {
+  const g = getGroup(groupId); if (!g) return;
+  // atRow is 0-based destination. Shift cards at row >= atRow+1 down.
+  state.cards.filter(c => c.groupId === groupId && c.row !== null && c.row! >= atRow + 1).forEach(c => { c.row! += 1; });
+  g.rows++;
+  while (g.rowColors.length < g.rows) g.rowColors.splice(atRow, 0, '');
+  notify();
+}
+
+export function deleteRowAt(groupId: string, atRow: number) {
+  const g = getGroup(groupId); if (!g || g.rows <= 1) return;
+  // Remove cards in this row, shift below cards up
+  state.cards = state.cards.filter(c => !(c.groupId === groupId && c.row === atRow + 1));
+  state.cards.filter(c => c.groupId === groupId && c.row !== null && c.row! > atRow + 1).forEach(c => { c.row! -= 1; });
+  g.rows--;
+  g.rowColors.splice(atRow, 1);
+  if (state.selectedId && !state.cards.find(c => c.id === state.selectedId) && !state.groups.find(g => g.id === state.selectedId)) {
+    state.selectedId = null;
+  }
+  notify();
+}
+
+export function insertColAt(groupId: string, atCol: number) {
+  const g = getGroup(groupId); if (!g) return;
+  state.cards.filter(c => c.groupId === groupId && c.col !== null && c.col! >= atCol + 1).forEach(c => { c.col! += 1; });
+  g.colMults.splice(atCol, 0, 1);
+  notify();
+}
+
+export function deleteColAt(groupId: string, atCol: number) {
+  const g = getGroup(groupId); if (!g || g.colMults.length <= 1) return;
+  state.cards = state.cards.filter(c => !(c.groupId === groupId && c.col === atCol + 1));
+  state.cards.filter(c => c.groupId === groupId && c.col !== null && c.col! > atCol + 1).forEach(c => { c.col! -= 1; });
+  g.colMults.splice(atCol, 1);
+  if (state.selectedId && !state.cards.find(c => c.id === state.selectedId) && !state.groups.find(g => g.id === state.selectedId)) {
+    state.selectedId = null;
+  }
+  notify();
+}
 export function getSelected() {
   if (!state.selectedId) return null;
   if (state.selectedId.startsWith('group-')) {

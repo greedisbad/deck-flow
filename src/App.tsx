@@ -33,24 +33,31 @@ export default function App() {
   const buildNodes = useCallback(() => {
     const s = getState();
     const ns: Node[] = [];
-    s.groups.forEach(g => {
-      const cardW = s.globalCardSize.width;
-      const colWidths = g.colMults.map(n => n * (cardW + 4) + 6);
-      const totalW = colWidths.reduce((a, w) => a + w, 0);
-      const rowH = s.globalCardSize.height + 10;
-      ns.push({
-        id: g.id, type: 'groupNode', position: { x: g.x, y: g.y },
-        data: { group: g, onUpdate: () => setRefreshKey(k => k + 1) },
-        style: { width: totalW + 16, height: rowH * g.rows + 42 },
+    try {
+      s.groups.forEach(g => {
+        const cardW = s.globalCardSize.width;
+        const colWidths = (g.colMults || [1]).map(n => n * (cardW + 4) + 6);
+        const totalW = colWidths.reduce((a, w) => a + w, 0);
+        const rowH = s.globalCardSize.height + 10;
+        ns.push({
+          id: g.id, type: 'groupNode', position: { x: g.x, y: g.y },
+          data: { group: g, onUpdate: () => setRefreshKey(k => k + 1) },
+          style: { width: totalW + 16, height: rowH * g.rows + 42 },
+        });
       });
-    });
-    s.cards.filter(c => !c.groupId && c.x != null).forEach(c => {
-      ns.push({
-        id: c.id, type: 'cardNode', position: { x: c.x!, y: c.y! },
-        data: { card: c },
-        style: { width: s.globalCardSize.width + 4, height: s.globalCardSize.height + 4 },
+      s.cards.filter(c => !c.groupId && c.x != null).forEach(c => {
+        ns.push({
+          id: c.id, type: 'cardNode', position: { x: c.x!, y: c.y! },
+          data: { card: c },
+          style: { width: s.globalCardSize.width + 4, height: s.globalCardSize.height + 4 },
+        });
       });
-    });
+    } catch (err) {
+      console.error('buildNodes failed, resetting state', err);
+      // Reset state to recover
+      s.groups = [];
+      s.cards = [];
+    }
     return ns;
   }, [refreshKey]);
 

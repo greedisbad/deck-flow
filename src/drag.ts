@@ -20,7 +20,10 @@ function getLine(): HTMLElement {
 function hideLine() { if (lineEl) lineEl.style.display = 'none'; }
 
 function showLineInTd(td: HTMLElement, cx: number, cy: number) {
-  const cards = Array.from(td.querySelectorAll('.rf-card')) as HTMLElement[];
+  // Exclude the card being dragged (opacity 0.4) from layout calculation
+  const cards = Array.from(td.querySelectorAll('.rf-card')).filter(c =>
+    c !== dragInfo?.el
+  ) as HTMLElement[];
   const r = td.getBoundingClientRect();
   const cardH = getState().globalCardSize.height;
   const line = getLine();
